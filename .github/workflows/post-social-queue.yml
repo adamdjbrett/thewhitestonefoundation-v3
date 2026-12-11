@@ -1,0 +1,69 @@
+name: Post Scheduled Social Updates
+
+on:
+  schedule:
+    # Every two hours on odd UTC hours; 15:10 UTC is 10:10 a.m. EST, when queue entries are due.
+    - cron: "10 1-23/2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would post without posting"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: social-queue
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Post due queue entries and new articles
+        env:
+          SOCIAL_DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          MASTODON_INSTANCE: https://beep.town
+          MASTODON_TOKEN: ${{ secrets.WHITESTONE_API_KEY }}
+          ATP_IDENTIFIER: thewhitestonefoundation.org
+          ATP_APP_PASSWORD: ${{ secrets.WHITESTONE_BSKY_APP_PASSWORD }}
+          OMGLOL_USERNAME: whitestone
+          OMGLOL_KEY: ${{ secrets.WHITESTONE_OMG_KEY }}
+          WORDWRAP_API_KEY: ${{ secrets.WHITESTONE_WORDWRAP_KEY }}
+        run: node scripts/post-social-queue.mjs
+
+      - name: Commit posted state if changed
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- social/posted.json)" ]; then
+            echo "Nothing new posted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp social/posted.json "$RUNNER_TEMP/posted.json"
+          git checkout -- social/posted.json 2>/dev/null || rm -f social/posted.json
+          git pull --rebase origin main
+          cp "$RUNNER_TEMP/posted.json" social/posted.json
+          git add social/posted.json
+          git commit -m "chore: record scheduled social posts"
+          git push
