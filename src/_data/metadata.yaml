@@ -100,7 +100,7 @@ metasocial:
   twitter: "https://x.com/jourculreltheor"
   twitteruser: "@jourculreltheor"
   facebook: "https://www.facebook.com/religioustheory"
-  mastodon: "@jcrt@mastodon.social"
+  mastodon: "@whitestone@beep.town"
 
 
 sidebar:
@@ -137,7 +137,7 @@ social:
     url: "https://bsky.app/profile/jcrt.org"
     icon: "fa-brands fa-bluesky"
   - label: "Mastodon"
-    url: "https://mastodon.social/@jcrt"
+    url: "https://beep.town/@whitestone"
     icon: "fa-brands fa-mastodon"  
 
 widget: 
